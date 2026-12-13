@@ -17,10 +17,17 @@ server. Use `get_me` for the authenticated user.
 | `get_modules` | `get_module` | _(course order)_ |
 | `get_pages` | `get_page` | `updated_at`, `title`, `created_at` |
 | `get_files` | `get_file` | `created_at`, `name`, `size`, `updated_at`, `content_type` |
+| _(none)_ | `get_home_page` | _(single only)_ |
 
 Lists default to `page=1` and `per_page=20` (maximum 100). Courses default to
 active enrollments and support `descending`. Assignments and announcements
 require a `course_id` and accept an optional `search_term`.
+
+`get_home_page(course_id)` returns the course front page with its body
+converted to plain text, using the same shape as `get_page`. Courses without
+a front page set return a Canvas 404 error. On some courses this works even
+where the `get_pages` list returns 404 because pages are disabled, and the
+same page is also reachable with `get_page` by its slug.
 
 `get_files(course_id)` defaults to `order_by="created_at"` with
 `descending=True`, plus `search_term` and pagination. Courses that hide the

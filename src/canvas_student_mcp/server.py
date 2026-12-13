@@ -258,6 +258,20 @@ async def get_page(
 
 
 @read_only_tool()
+async def get_home_page(
+    course_id: PositiveInt,
+    api: CanvasAPI = CANVAS_API,
+) -> CanvasPageDetail:
+    """Get the course home page (Canvas front page), including its body as text.
+
+    Courses without a front page set return a Canvas 404 error. This works
+    in some courses where the get_pages list returns 404 because pages are
+    disabled. The same page is also reachable with get_page by its slug.
+    """
+    return await api.get_front_page(course_id)
+
+
+@read_only_tool()
 async def get_files(
     course_id: PositiveInt,
     order_by: Literal["name", "size", "created_at", "updated_at", "content_type"] = (
