@@ -8,6 +8,7 @@ from mcp.types import ToolAnnotations
 from pydantic import Field, PositiveInt
 
 from .api import CanvasAPI
+from .content import text_result
 from .models import CanvasAssignment, CanvasCourse, CanvasDiscussionTopic, CanvasUser
 
 mcp = FastMCP("Canvas Student")
@@ -15,7 +16,7 @@ mcp = FastMCP("Canvas Student")
 
 def read_only_tool(*, open_world: bool = True):
     """Register a repeatable read, defaulting to external Canvas data."""
-    return mcp.tool(
+    register = mcp.tool(
         annotations=ToolAnnotations(
             read_only_hint=True,
             destructive_hint=False,
@@ -23,6 +24,11 @@ def read_only_tool(*, open_world: bool = True):
             open_world_hint=open_world,
         )
     )
+
+    def decorate(func):
+        return register(text_result(func))
+
+    return decorate
 
 
 # FastMCP enters the client's async context and closes it after each call.
