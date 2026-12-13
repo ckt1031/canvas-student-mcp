@@ -15,10 +15,19 @@ server. Use `get_me` for the authenticated user.
 | `get_assignments` | `get_assignment` | `due_at`, `name`, `position` |
 | `get_announcements` | `get_announcement` | `recent_activity`, `title`, `position` |
 | `get_modules` | `get_module` | _(course order)_ |
+| `get_pages` | `get_page` | `updated_at`, `title`, `created_at` |
 
 Lists default to `page=1` and `per_page=20` (maximum 100). Courses default to
 active enrollments and support `descending`. Assignments and announcements
 require a `course_id` and accept an optional `search_term`.
+
+Pages work the other way around from courses. `get_pages(course_id)` defaults
+to `order_by="updated_at"` with `descending=True`, `published=True`, and the
+shared pagination. Set `published` to `false` for unpublished pages only or to
+null for all pages, and combine it with `search_term` and pagination as needed.
+`get_page(course_id, page_url)` accepts the page URL slug from a list result
+or its numeric `page_id` as text, and returns the body converted to plain
+text. Courses with pages disabled return a Canvas 404 error from both tools.
 
 `get_modules` and `get_module` accept `include_items` and
 `include_content_details` (both default true), `search_term` on the list, and

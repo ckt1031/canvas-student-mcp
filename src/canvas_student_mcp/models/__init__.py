@@ -41,7 +41,7 @@ from .module import (
     CanvasModuleItem,
     CanvasModuleItemContentDetails,
 )
-from .page import CanvasPage, CanvasPageDetail
+from .page import CanvasPage, CanvasPageDetail, CanvasPageEditor
 from .peer_review import CanvasPeerReview
 from .planner import (
     CanvasCalendarEvent,
@@ -96,6 +96,7 @@ __all__ = [
     "CanvasModuleItemContentDetails",
     "CanvasPage",
     "CanvasPageDetail",
+    "CanvasPageEditor",
     "CanvasPeerReview",
     "CanvasPlannable",
     "CanvasPlannerItem",

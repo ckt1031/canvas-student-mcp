@@ -14,6 +14,8 @@ from .models import (
     CanvasCourse,
     CanvasDiscussionTopic,
     CanvasModule,
+    CanvasPage,
+    CanvasPageDetail,
     CanvasUser,
 )
 from .models.grade import CanvasGrade
@@ -215,3 +217,40 @@ async def get_module(
         module_id,
         include=_module_include(include_items, include_content_details),
     )
+
+
+@read_only_tool()
+async def get_pages(
+    course_id: PositiveInt,
+    order_by: Literal["title", "created_at", "updated_at"] = "updated_at",
+    descending: bool = True,
+    search_term: str | None = None,
+    published: bool | None = True,
+    page: PositiveInt = 1,
+    per_page: PageSize = 20,
+    api: CanvasAPI = CANVAS_API,
+) -> list[CanvasPage]:
+    """List wiki pages in a course, most recently updated first by default.
+
+    Set published to false for unpublished pages only, or to null for all pages.
+    Courses with pages disabled return a Canvas 404 error.
+    """
+    return await api.get_pages(
+        course_id,
+        sort=order_by,
+        order="desc" if descending else "asc",
+        search_term=search_term,
+        published=published,
+        page=page,
+        per_page=per_page,
+    )
+
+
+@read_only_tool()
+async def get_page(
+    course_id: PositiveInt,
+    page_url: Annotated[str, Field(min_length=1)],
+    api: CanvasAPI = CANVAS_API,
+) -> CanvasPageDetail:
+    """Get a page by its URL slug or numeric page ID, including its body as text."""
+    return await api.get_page(course_id, page_url)
