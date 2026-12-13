@@ -10,6 +10,14 @@ Do not add additional pytests unless specifically clarified or instructed, but i
 - Use meaningful variable and function names.
 - Include brief comments on non-obvious code sections to explain their purpose.
 
+### Pydantic Models
+
+- Avoid defaulting fields to `T | None = None` unless Canvas conditionally omits the key.
+- Use `T` for fields that are always present and non-null.
+- Use `T | None` (without `= None`) for fields whose key Canvas always sends, even when the value can be `null`.
+- Use `T | None = None` (or `Field(default_factory=...)`) only for conditionally omitted fields (e.g., `include[]` expansions, polymorphic/item-type-specific keys, permission-gated fields, or date-restricted course stubs), and add a brief comment when non-obvious.
+- Only model important fields; rely on `extra="ignore"` to drop unneeded upstream fields.
+
 ### Code Verify (Mandatory)
 
 You might not need to manually sort imports, run `uv run ruff format .` to automatically sort imports and fix formatting issues.

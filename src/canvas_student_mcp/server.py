@@ -9,7 +9,13 @@ from pydantic import Field, PositiveInt
 
 from .api import CanvasAPI
 from .content import text_result
-from .models import CanvasAssignment, CanvasCourse, CanvasDiscussionTopic, CanvasUser
+from .models import (
+    CanvasAssignment,
+    CanvasCourse,
+    CanvasDiscussionTopic,
+    CanvasModule,
+    CanvasUser,
+)
 from .models.grade import CanvasGrade
 
 mcp = FastMCP("Canvas Student")
@@ -158,3 +164,54 @@ async def get_announcement(
     if not topic.is_announcement:
         raise ValueError("The requested topic is not an announcement.")
     return topic
+
+
+def _module_include(
+    include_items: bool, include_content_details: bool
+) -> tuple[str, ...]:
+    """Map tool include flags to Canvas include[] values for modules."""
+    include: list[str] = []
+    if include_items:
+        include.append("items")
+    if include_content_details:
+        include.append("content_details")
+    return tuple(include)
+
+
+@read_only_tool()
+async def get_modules(
+    course_id: PositiveInt,
+    search_term: str | None = None,
+    include_items: bool = True,
+    include_content_details: bool = True,
+    page: PositiveInt = 1,
+    per_page: PageSize = 20,
+    api: CanvasAPI = CANVAS_API,
+) -> list[CanvasModule]:
+    """List modules in a course, with items and content details by default.
+
+    Set include_items or include_content_details to false to omit that data.
+    """
+    return await api.get_modules(
+        course_id,
+        include=_module_include(include_items, include_content_details),
+        search_term=search_term,
+        page=page,
+        per_page=per_page,
+    )
+
+
+@read_only_tool()
+async def get_module(
+    course_id: PositiveInt,
+    module_id: PositiveInt,
+    include_items: bool = True,
+    include_content_details: bool = True,
+    api: CanvasAPI = CANVAS_API,
+) -> CanvasModule:
+    """Get a module by course and module ID, with items by default."""
+    return await api.get_module(
+        course_id,
+        module_id,
+        include=_module_include(include_items, include_content_details),
+    )

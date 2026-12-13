@@ -39,6 +39,7 @@ from .module import (
     CanvasModule,
     CanvasModuleCompletionRequirement,
     CanvasModuleItem,
+    CanvasModuleItemContentDetails,
 )
 from .page import CanvasPage, CanvasPageDetail
 from .peer_review import CanvasPeerReview
@@ -92,6 +93,7 @@ __all__ = [
     "CanvasModule",
     "CanvasModuleCompletionRequirement",
     "CanvasModuleItem",
+    "CanvasModuleItemContentDetails",
     "CanvasPage",
     "CanvasPageDetail",
     "CanvasPeerReview",
