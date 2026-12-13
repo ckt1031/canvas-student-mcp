@@ -1,0 +1,17 @@
+[project]
+name = "canvas-student-mcp"
+version = "0.1.0"
+description = "Canvas Student MCP for AI agents."
+readme = "README.md"
+authors = [
+    { name = "ckt1031", email = "65409152+ckt1031@users.noreply.github.com" },
+]
+requires-python = ">=3.14"
+dependencies = []
+
+[project.scripts]
+canvas-student-mcp = "canvas_student_mcp:main"
+
+[build-system]
+requires = ["uv_build>=0.13.14,<0.14.0"]
+build-backend = "uv_build"
