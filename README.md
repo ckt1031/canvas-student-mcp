@@ -18,3 +18,8 @@ server. Use `get_me` for the authenticated user.
 Lists default to `page=1` and `per_page=20` (maximum 100). Courses default to
 active enrollments and support `descending`. Assignments and announcements
 require a `course_id` and accept an optional `search_term`.
+
+Use `get_grade(course_id, assignment_id)` for your Canvas grade, numeric score
+and points possible. Each assessed rubric criterion includes its description,
+points, maximum, rating and comments when available. Canvas may release rubric
+feedback while the overall score is still null.

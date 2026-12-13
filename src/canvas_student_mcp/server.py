@@ -10,6 +10,7 @@ from pydantic import Field, PositiveInt
 from .api import CanvasAPI
 from .content import text_result
 from .models import CanvasAssignment, CanvasCourse, CanvasDiscussionTopic, CanvasUser
+from .models.grade import CanvasGrade
 
 mcp = FastMCP("Canvas Student")
 
@@ -108,6 +109,22 @@ async def get_assignment(
 ) -> CanvasAssignment:
     """Get an assignment by course and assignment ID."""
     return await api.get_assignment(course_id, assignment_id)
+
+
+@read_only_tool()
+async def get_grade(
+    course_id: PositiveInt,
+    assignment_id: PositiveInt,
+    api: CanvasAPI = CANVAS_API,
+) -> CanvasGrade:
+    """Get my assignment grade, score, points possible and assessed rubric criteria.
+
+    A null score means no overall score is available. Do not infer it from the rubric.
+    """
+    submission = await api.get_submission(
+        course_id, assignment_id, include=("assignment", "rubric_assessment")
+    )
+    return CanvasGrade.from_submission(submission)
 
 
 @read_only_tool()
