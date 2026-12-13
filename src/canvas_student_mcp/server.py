@@ -1,0 +1,137 @@
+"""FastMCP server for Canvas student tools."""
+
+from typing import Annotated, Literal
+
+from fastmcp import FastMCP
+from fastmcp.dependencies import Depends
+from mcp.types import ToolAnnotations
+from pydantic import Field, PositiveInt
+
+from .api import CanvasAPI
+from .models import CanvasAssignment, CanvasCourse, CanvasDiscussionTopic, CanvasUser
+
+mcp = FastMCP("Canvas Student")
+
+
+def read_only_tool(*, open_world: bool = True):
+    """Register a repeatable read, defaulting to external Canvas data."""
+    return mcp.tool(
+        annotations=ToolAnnotations(
+            read_only_hint=True,
+            destructive_hint=False,
+            idempotent_hint=True,
+            open_world_hint=open_world,
+        )
+    )
+
+
+# FastMCP enters the client's async context and closes it after each call.
+CANVAS_API = Depends(CanvasAPI)
+PageSize = Annotated[int, Field(ge=1, le=100)]
+
+
+@read_only_tool()
+async def get_me(api: CanvasAPI = CANVAS_API) -> CanvasUser:
+    """Get the authenticated Canvas user."""
+    return await api.get_user()
+
+
+@read_only_tool()
+async def get_courses(
+    enrollment_state: Literal["active", "invited_or_pending", "completed"]
+    | None = "active",
+    order_by: Literal["name", "course_code", "id"] = "name",
+    descending: bool = False,
+    page: PositiveInt = 1,
+    per_page: PageSize = 20,
+    api: CanvasAPI = CANVAS_API,
+) -> list[CanvasCourse]:
+    """List active courses by default. Set enrollment_state to null for all enrollments."""
+    # Canvas has no course ordering parameter. Sort across pages before slicing.
+    courses = await api.get_courses(
+        enrollment_state=enrollment_state,
+        state=("available",) if enrollment_state == "active" else (),
+        page=None,
+    )
+    if order_by == "id":
+        courses.sort(key=lambda course: course.id, reverse=descending)
+    else:
+        courses.sort(
+            key=lambda course: (
+                (getattr(course, order_by) or "").casefold(),
+                course.id,
+            ),
+            reverse=descending,
+        )
+    start = (page - 1) * per_page
+    return courses[start : start + per_page]
+
+
+@read_only_tool()
+async def get_course(
+    course_id: PositiveInt, api: CanvasAPI = CANVAS_API
+) -> CanvasCourse:
+    """Get a course by ID, including its syllabus and term."""
+    return await api.get_course(course_id)
+
+
+@read_only_tool()
+async def get_assignments(
+    course_id: PositiveInt,
+    order_by: Literal["position", "name", "due_at"] = "due_at",
+    search_term: str | None = None,
+    page: PositiveInt = 1,
+    per_page: PageSize = 20,
+    api: CanvasAPI = CANVAS_API,
+) -> list[CanvasAssignment]:
+    """List assignments in a course, ordered by due date by default."""
+    return await api.get_assignments(
+        course_id,
+        order_by=order_by,
+        search_term=search_term,
+        page=page,
+        per_page=per_page,
+    )
+
+
+@read_only_tool()
+async def get_assignment(
+    course_id: PositiveInt,
+    assignment_id: PositiveInt,
+    api: CanvasAPI = CANVAS_API,
+) -> CanvasAssignment:
+    """Get an assignment by course and assignment ID."""
+    return await api.get_assignment(course_id, assignment_id)
+
+
+@read_only_tool()
+async def get_announcements(
+    course_id: PositiveInt,
+    order_by: Literal["position", "recent_activity", "title"] = "recent_activity",
+    search_term: str | None = None,
+    page: PositiveInt = 1,
+    per_page: PageSize = 20,
+    api: CanvasAPI = CANVAS_API,
+) -> list[CanvasDiscussionTopic]:
+    """List course announcements, ordered by recent activity by default."""
+    return await api.get_discussion_topics(
+        course_id,
+        only_announcements=True,
+        order_by=order_by,
+        search_term=search_term,
+        page=page,
+        per_page=per_page,
+    )
+
+
+@read_only_tool()
+async def get_announcement(
+    course_id: PositiveInt,
+    announcement_id: PositiveInt,
+    api: CanvasAPI = CANVAS_API,
+) -> CanvasDiscussionTopic:
+    """Get an announcement by course and announcement ID."""
+    topic = await api.get_discussion_topic(course_id, announcement_id)
+    if not topic.is_announcement:
+        raise ValueError("The requested topic is not an announcement.")
+    return topic

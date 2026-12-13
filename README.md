@@ -1,3 +1,20 @@
 # canvas-student-mcp
 
 Canvas LMS MCP server for students
+
+Set `CANVAS_API_BASE` to your Canvas origin (e.g. `https://canvas.ust.hk`) and
+`CANVAS_API_TOKEN` to your access token in the environment or a local `.env`.
+The server also accepts `CANVAS_ACCESS_TOKEN` as a fallback.
+
+Run `uv run canvas-student-mcp` from the project directory to start the stdio
+server. Use `get_me` for the authenticated user.
+
+| List tool | Single tool | `order_by` options (default first) |
+| --- | --- | --- |
+| `get_courses` | `get_course` | `name`, `course_code`, `id` |
+| `get_assignments` | `get_assignment` | `due_at`, `name`, `position` |
+| `get_announcements` | `get_announcement` | `recent_activity`, `title`, `position` |
+
+Lists default to `page=1` and `per_page=20` (maximum 100). Courses default to
+active enrollments and support `descending`. Assignments and announcements
+require a `course_id` and accept an optional `search_term`.

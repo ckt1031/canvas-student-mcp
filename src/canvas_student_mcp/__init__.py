@@ -117,4 +117,9 @@ __all__ = [
 
 
 def main() -> None:
-    print("Hello from canvas-student-mcp!")
+    from dotenv import find_dotenv, load_dotenv
+
+    from .server import mcp
+
+    load_dotenv(find_dotenv(usecwd=True))
+    mcp.run(transport="stdio")

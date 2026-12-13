@@ -66,7 +66,11 @@ class CanvasAPI:
         timeout: float = 30.0,
         max_retries: int = 3,
     ) -> None:
-        token = api_token or os.getenv("CANVAS_API_TOKEN")
+        token = (
+            api_token
+            or os.getenv("CANVAS_API_TOKEN")
+            or os.getenv("CANVAS_ACCESS_TOKEN")
+        )
         if not token:
             raise RuntimeError("CANVAS_API_TOKEN is required")
 
