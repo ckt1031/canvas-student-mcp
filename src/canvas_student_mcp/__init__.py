@@ -116,6 +116,7 @@ __all__ = [
     "CanvasUser",
     "CanvasUserProfile",
     "main",
+    "mcp",
     "models",
 ]
 
