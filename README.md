@@ -9,6 +9,38 @@ The server also accepts `CANVAS_ACCESS_TOKEN` as a fallback.
 Run `uv run canvas-student-mcp` from the project directory to start the stdio
 server. Use `get_me` for the authenticated user.
 
+## HTTP with OIDC
+
+HTTP authentication defaults to enabled. Stdio ignores the HTTP settings.
+Everyone who signs in uses the same Canvas token, so restrict access to the
+OIDC application at your provider.
+
+1. Copy the HTTP settings from `.env.example` into `.env`. Set `MCP_BASE_URL`
+   to the public server URL without `/mcp`, such as `https://mcp.example.com`.
+   For local Compose development, use `http://localhost:8015`.
+2. Register a confidential web client with the callback
+   `${MCP_BASE_URL}/auth/callback`. Set `MCP_OIDC_CLIENT_ID`,
+   `MCP_OIDC_CLIENT_SECRET`, and `MCP_OIDC_CONFIG_URL` (the provider's
+   discovery document URL). Set `MCP_OIDC_AUDIENCE` if your provider requires
+   an API audience. The default verifier expects JWT access tokens.
+3. Run `docker compose up -d --build` and connect your MCP client to
+   `${MCP_BASE_URL}/mcp`. Without Docker, run
+   `uv run fastmcp run server.py:mcp --transport http --port 8015`.
+
+`MCP_OIDC_SCOPES` lists the space-separated scopes advertised to clients.
+The default is `openid offline_access`. Enable refresh tokens at your provider
+and ensure the client requests the scopes your provider requires.
+
+FastMCP encrypts OAuth state, including issued refresh tokens, on disk.
+Compose keeps it in the `oauth-data` volume across container replacements.
+Keep the client secret stable. Rotating it or deleting the volume requires
+clients to sign in again. Use a single server instance with this file store.
+
+For trusted local use only, `MCP_HTTP_AUTH_ENABLED=false` allows anyone who
+can reach the HTTP endpoint to read the configured Canvas account.
+
+## Tools
+
 | List tool | Single tool | `order_by` options (default first) |
 | --- | --- | --- |
 | `get_courses` | `get_course` | `name`, `course_code`, `id` |

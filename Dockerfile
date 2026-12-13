@@ -20,7 +20,8 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
     uv sync --frozen --no-dev --no-install-project --no-editable
 
-COPY . /app
+COPY README.md pyproject.toml uv.lock server.py /app/
+COPY src /app/src
 
 # Sync the project
 RUN --mount=type=cache,target=/root/.cache/uv \
@@ -33,7 +34,10 @@ WORKDIR /app
 
 # Create a non-root user for security
 RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin canvas && chown canvas:canvas /app
+ENV FASTMCP_HOME=/home/canvas/.fastmcp
 USER canvas
+RUN mkdir -p "$FASTMCP_HOME/oauth-proxy"
+VOLUME ["/home/canvas/.fastmcp/oauth-proxy"]
 
 # Copy only the pre-built virtual environment from the builder
 COPY --from=builder --chown=canvas:canvas /app/.venv /app/.venv

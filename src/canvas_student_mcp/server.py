@@ -2,12 +2,12 @@
 
 from typing import Annotated, Literal
 
-from fastmcp import FastMCP
 from fastmcp.dependencies import Depends
 from mcp.types import ToolAnnotations
 from pydantic import Field, PositiveInt
 
 from .api import CanvasAPI
+from .auth import CanvasMCP
 from .content import text_result
 from .models import (
     CanvasAssignment,
@@ -22,7 +22,7 @@ from .models import (
 from .models.file import CanvasFile, CanvasFolder
 from .models.grade import CanvasGrade
 
-mcp = FastMCP("Canvas Student")
+mcp = CanvasMCP("Canvas Student")
 
 
 def read_only_tool(*, open_world: bool = True):
