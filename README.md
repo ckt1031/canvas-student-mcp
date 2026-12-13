@@ -16,10 +16,22 @@ server. Use `get_me` for the authenticated user.
 | `get_announcements` | `get_announcement` | `recent_activity`, `title`, `position` |
 | `get_modules` | `get_module` | _(course order)_ |
 | `get_pages` | `get_page` | `updated_at`, `title`, `created_at` |
+| `get_files` | `get_file` | `created_at`, `name`, `size`, `updated_at`, `content_type` |
 
 Lists default to `page=1` and `per_page=20` (maximum 100). Courses default to
 active enrollments and support `descending`. Assignments and announcements
 require a `course_id` and accept an optional `search_term`.
+
+`get_files(course_id)` defaults to `order_by="created_at"` with
+`descending=True`, plus `search_term` and pagination. Courses that hide the
+files tab return a Canvas 403 error from `get_files`, while `get_folder`
+also returns a Canvas 403 error there. `get_file(course_id, file_id)`
+works in every course, including files linked from modules, and returns a
+signed download URL. Download that URL exactly as returned, including the
+`verifier` query parameter, and no Canvas token is needed. Stripping the
+verifier makes Canvas return a login page instead of the file. Pair it with
+`get_folder(course_id, folder_id)` for folder metadata and file counts in
+courses that allow the files tab.
 
 Pages work the other way around from courses. `get_pages(course_id)` defaults
 to `order_by="updated_at"` with `descending=True`, `published=True`, and the

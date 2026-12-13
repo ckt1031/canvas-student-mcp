@@ -18,6 +18,7 @@ from .models import (
     CanvasPageDetail,
     CanvasUser,
 )
+from .models.file import CanvasFile, CanvasFolder
 from .models.grade import CanvasGrade
 
 mcp = FastMCP("Canvas Student")
@@ -254,3 +255,61 @@ async def get_page(
 ) -> CanvasPageDetail:
     """Get a page by its URL slug or numeric page ID, including its body as text."""
     return await api.get_page(course_id, page_url)
+
+
+@read_only_tool()
+async def get_files(
+    course_id: PositiveInt,
+    order_by: Literal["name", "size", "created_at", "updated_at", "content_type"] = (
+        "created_at"
+    ),
+    descending: bool = True,
+    search_term: str | None = None,
+    page: PositiveInt = 1,
+    per_page: PageSize = 20,
+    api: CanvasAPI = CANVAS_API,
+) -> list[CanvasFile]:
+    """List files in a course, newest first by default.
+
+    Courses that hide the files tab return a Canvas 403 unauthorized error.
+    Fetch individual files with get_file instead, including files linked
+    from modules in courses that hide the files tab.
+    """
+    return await api.get_files(
+        course_id,
+        sort=order_by,
+        order="desc" if descending else "asc",
+        search_term=search_term,
+        page=page,
+        per_page=per_page,
+    )
+
+
+@read_only_tool()
+async def get_file(
+    course_id: PositiveInt,
+    file_id: PositiveInt,
+    api: CanvasAPI = CANVAS_API,
+) -> CanvasFile:
+    """Get a file by course and file ID, including its signed download URL.
+
+    The returned url carries a verifier token and downloads without further
+    Canvas authentication. Use it exactly as returned, including all query
+    parameters. Stripping the verifier makes Canvas return a login page.
+    """
+    return await api.get_file(file_id, course_id=course_id)
+
+
+@read_only_tool()
+async def get_folder(
+    course_id: PositiveInt,
+    folder_id: PositiveInt,
+    api: CanvasAPI = CANVAS_API,
+) -> CanvasFolder:
+    """Get a folder by course and folder ID, including contained file and subfolder counts.
+
+    This returns folder metadata and counts only. List files with get_files.
+    Courses that hide the files tab return a Canvas 403 error here as well,
+    even though module-linked files still work through get_file.
+    """
+    return await api.get_folder(folder_id, course_id=course_id)

@@ -88,11 +88,14 @@ class FilesAPI(CanvasClient):
             "name"
         ),
         order: Literal["asc", "desc"] = "asc",
+        search_term: str | None = None,
         per_page: int = 50,
         page: int | None = 1,
     ) -> list[CanvasFile]:
         """List files inside a specific folder."""
         params: list[QueryParam] = [("sort", sort), ("order", order)]
+        if search_term is not None:
+            params.append(("search_term", search_term))
         return await self._get_paginated(
             f"/folders/{folder_id}/files",
             CanvasFile,
