@@ -16,6 +16,7 @@ from .models import (
     CanvasModule,
     CanvasPage,
     CanvasPageDetail,
+    CanvasTab,
     CanvasUser,
 )
 from .models.file import CanvasFile, CanvasFolder
@@ -89,6 +90,19 @@ async def get_course(
 ) -> CanvasCourse:
     """Get a course by ID, including its syllabus and term."""
     return await api.get_course(course_id)
+
+
+@read_only_tool()
+async def get_tabs(
+    course_id: PositiveInt,
+    api: CanvasAPI = CANVAS_API,
+) -> list[CanvasTab]:
+    """List available navigation tabs in a course, in display order.
+
+    Canvas ignores pagination on this endpoint and always returns the full
+    tab list sorted by position. Hidden tabs are omitted for students.
+    """
+    return await api.get_tabs(course_id)
 
 
 @read_only_tool()

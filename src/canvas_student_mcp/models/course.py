@@ -83,6 +83,8 @@ class CanvasTab(CanvasModel):
     visibility: str
     html_url: str
     full_url: str
+    # Present only on some tabs, such as copyleft and external tool tabs.
+    url: str | None = None
     # Canvas includes hidden only when it is true.
     hidden: bool = False
 

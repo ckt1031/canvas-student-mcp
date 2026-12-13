@@ -18,10 +18,15 @@ server. Use `get_me` for the authenticated user.
 | `get_pages` | `get_page` | `updated_at`, `title`, `created_at` |
 | `get_files` | `get_file` | `created_at`, `name`, `size`, `updated_at`, `content_type` |
 | _(none)_ | `get_home_page` | _(single only)_ |
+| `get_tabs` | _(none)_ | _(position order)_ |
 
 Lists default to `page=1` and `per_page=20` (maximum 100). Courses default to
 active enrollments and support `descending`. Assignments and announcements
 require a `course_id` and accept an optional `search_term`.
+
+`get_tabs(course_id)` returns the full navigation tab list in position order
+with no pagination parameters, because Canvas ignores them on this endpoint.
+Hidden tabs do not appear for students.
 
 `get_home_page(course_id)` returns the course front page with its body
 converted to plain text, using the same shape as `get_page`. Courses without
