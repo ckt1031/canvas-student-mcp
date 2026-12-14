@@ -18,10 +18,31 @@ class CanvasGrade(CanvasModel):
     score: float | None
     points_possible: float | None
     excused: bool | None
-    rubric_assessment: dict[str, CanvasCriterionGrade]
 
     @classmethod
     def from_submission(cls, submission: CanvasSubmission) -> CanvasGrade:
+        assignment = submission.assignment
+        return cls(
+            assignment_id=submission.assignment_id,
+            name=assignment.name if assignment else None,
+            grade=submission.grade,
+            score=submission.score,
+            points_possible=assignment.points_possible if assignment else None,
+            excused=submission.excused,
+        )
+
+
+class CanvasAssignmentRubricAssessment(CanvasModel):
+    """My per-criterion rubric feedback for a single assignment."""
+
+    assignment_id: int
+    name: str | None
+    rubric_assessment: dict[str, CanvasCriterionGrade]
+
+    @classmethod
+    def from_submission(
+        cls, submission: CanvasSubmission
+    ) -> CanvasAssignmentRubricAssessment:
         assignment = submission.assignment
         criteria = {row.id: row for row in assignment.rubric} if assignment else {}
         assessed = {}
@@ -37,13 +58,8 @@ class CanvasGrade(CanvasModel):
                     None,
                 ),
             )
-        # Canvas can release criterion feedback without an overall grade.
         return cls(
             assignment_id=submission.assignment_id,
             name=assignment.name if assignment else None,
-            grade=submission.grade,
-            score=submission.score,
-            points_possible=assignment.points_possible if assignment else None,
-            excused=submission.excused,
             rubric_assessment=assessed,
         )

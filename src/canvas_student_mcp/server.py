@@ -16,11 +16,12 @@ from .models import (
     CanvasModule,
     CanvasPage,
     CanvasPageDetail,
+    CanvasRubric,
     CanvasTab,
     CanvasUser,
 )
 from .models.file import CanvasFile, CanvasFolder
-from .models.grade import CanvasGrade
+from .models.grade import CanvasAssignmentRubricAssessment, CanvasGrade
 
 mcp = CanvasMCP("Canvas Student")
 
@@ -140,14 +141,60 @@ async def get_grade(
     assignment_id: PositiveInt,
     api: CanvasAPI = CANVAS_API,
 ) -> CanvasGrade:
-    """Get my assignment grade, score, points possible and assessed rubric criteria.
+    """Get my assignment grade, score, and points possible.
 
-    A null score means no overall score is available. Do not infer it from the rubric.
+    A null score means no overall score is available. For per-criterion
+    feedback, use get_rubric_assessment; for the rubric definition itself,
+    use get_rubrics or get_rubric.
+    """
+    submission = await api.get_submission(
+        course_id, assignment_id, include=("assignment",)
+    )
+    return CanvasGrade.from_submission(submission)
+
+
+@read_only_tool()
+async def get_rubric_assessment(
+    course_id: PositiveInt,
+    assignment_id: PositiveInt,
+    api: CanvasAPI = CANVAS_API,
+) -> CanvasAssignmentRubricAssessment:
+    """Get my assessed rubric criteria for an assignment.
+
+    Each criterion carries its description, points earned and possible,
+    rating, and comments. Feedback may be released while the overall
+    score is still null; do not infer the score from the rubric. Use
+    get_grade for the overall grade and score.
     """
     submission = await api.get_submission(
         course_id, assignment_id, include=("assignment", "rubric_assessment")
     )
-    return CanvasGrade.from_submission(submission)
+    return CanvasAssignmentRubricAssessment.from_submission(submission)
+
+
+@read_only_tool()
+async def get_rubrics(
+    course_id: PositiveInt,
+    page: PositiveInt = 1,
+    per_page: PageSize = 20,
+    api: CanvasAPI = CANVAS_API,
+) -> list[CanvasRubric]:
+    """List rubrics defined in a course, with their criteria and ratings.
+
+    This returns rubric definitions only. For my per-criterion feedback
+    on a graded assignment, use get_rubric_assessment.
+    """
+    return await api.get_rubrics(course_id, page=page, per_page=per_page)
+
+
+@read_only_tool()
+async def get_rubric(
+    course_id: PositiveInt,
+    rubric_id: PositiveInt,
+    api: CanvasAPI = CANVAS_API,
+) -> CanvasRubric:
+    """Get a single rubric by course and rubric ID, with its criteria and ratings."""
+    return await api.get_rubric(course_id, rubric_id)
 
 
 @read_only_tool()
