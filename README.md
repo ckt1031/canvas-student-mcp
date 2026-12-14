@@ -127,6 +127,18 @@ uv run ruff format .
 uv run ty check .
 ```
 
+Run the offline MCP and Canvas API tests with:
+
+```bash
+uv run pytest
+```
+
+Live smoke tests for `get_me` and `get_courses` use the configured Canvas credentials and run only when explicitly requested:
+
+```bash
+uv run pytest --live -m live
+```
+
 ## License
 
 Apache License 2.0. See [LICENSE](LICENSE).
