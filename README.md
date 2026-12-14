@@ -107,10 +107,13 @@ For trusted local use only, setting `MCP_HTTP_AUTH_ENABLED=false` disables HTTP 
 List tools default to `page=1` and `per_page=20` (max `100`). Assignments, announcements, modules, pages, and files accept `search_term`.
 
 - `get_courses` defaults to active enrollments (`enrollment_state="active"`) and supports `descending`.
+  Course summaries include the term name and enrollment grades when available.
+- `get_assignments` lists availability, deadlines, submission options, status and grades. Use `get_assignment` for instructions, rubrics and score statistics.
+- `get_announcements` keeps full message text, author name, posting time, link, pinned and read status.
 - `get_tabs` returns the full visible tab list with no pagination.
 - `get_pages` defaults to `descending=True` and `published=True` (`false` for unpublished, `null` for all). `get_page` takes a slug or numeric `page_id`, and `get_home_page` returns the course front page even when the Pages tab is disabled (returning `404` if none is set).
-- `get_files` defaults to `descending=True`. Courses that hide the Files tab return `403` on `get_files` and `get_folder`, whereas `get_file` still works for module-linked files and returns a pre-signed URL (keep the `verifier` query parameter intact, and no Canvas token is needed to download it).
-- `get_modules` and `get_module` include items and content details by default (`include_items`, `include_content_details`). Use `get_assignment` for due dates.
+- `get_files` lists metadata and access dates with `descending=True` by default. Use `get_file` for signed downloads. Courses that hide the Files tab return `403` on `get_files` and `get_folder`, whereas `get_file` still works for module-linked files and returns a pre-signed URL (keep the `verifier` query parameter intact, and no Canvas token is needed to download it).
+- `get_modules` includes item links by default. Set `include_content_details=True` for dates and lock details or `include_items=False` for headers only. `get_module` still includes full items and content details by default.
 - `get_grade` returns your grade, score, and points possible for an assignment. Use `get_rubric_assessment` for your per-criterion rubric feedback (feedback may appear while `score` is still `null`), and `get_rubrics` / `get_rubric` for rubric definitions themselves.
 
 ## Development

@@ -22,6 +22,13 @@ from .models import (
 )
 from .models.file import CanvasFile, CanvasFolder
 from .models.grade import CanvasAssignmentRubricAssessment, CanvasGrade
+from .models.summary import (
+    CanvasAnnouncementSummary,
+    CanvasAssignmentSummary,
+    CanvasCourseSummary,
+    CanvasFileSummary,
+    CanvasModuleSummary,
+)
 
 mcp = CanvasMCP("Canvas Student")
 
@@ -63,7 +70,7 @@ async def get_courses(
     page: PositiveInt = 1,
     per_page: PageSize = 20,
     api: CanvasAPI = CANVAS_API,
-) -> list[CanvasCourse]:
+) -> list[CanvasCourseSummary]:
     """List active courses by default. Set enrollment_state to null for all enrollments."""
     # Canvas has no course ordering parameter. Sort across pages before slicing.
     courses = await api.get_courses(
@@ -82,7 +89,10 @@ async def get_courses(
             reverse=descending,
         )
     start = (page - 1) * per_page
-    return courses[start : start + per_page]
+    return [
+        CanvasCourseSummary.model_validate(course)
+        for course in courses[start : start + per_page]
+    ]
 
 
 @read_only_tool()
@@ -114,15 +124,19 @@ async def get_assignments(
     page: PositiveInt = 1,
     per_page: PageSize = 20,
     api: CanvasAPI = CANVAS_API,
-) -> list[CanvasAssignment]:
-    """List assignments in a course, ordered by due date by default."""
-    return await api.get_assignments(
+) -> list[CanvasAssignmentSummary]:
+    """List deadlines, submission status and grades by due date. Use get_assignment for instructions."""
+    assignments = await api.get_assignments(
         course_id,
+        include=("submission",),
         order_by=order_by,
         search_term=search_term,
         page=page,
         per_page=per_page,
     )
+    return [
+        CanvasAssignmentSummary.model_validate(assignment) for assignment in assignments
+    ]
 
 
 @read_only_tool()
@@ -205,9 +219,9 @@ async def get_announcements(
     page: PositiveInt = 1,
     per_page: PageSize = 20,
     api: CanvasAPI = CANVAS_API,
-) -> list[CanvasDiscussionTopic]:
+) -> list[CanvasAnnouncementSummary]:
     """List course announcements, ordered by recent activity by default."""
-    return await api.get_discussion_topics(
+    announcements = await api.get_discussion_topics(
         course_id,
         only_announcements=True,
         order_by=order_by,
@@ -215,6 +229,10 @@ async def get_announcements(
         page=page,
         per_page=per_page,
     )
+    return [
+        CanvasAnnouncementSummary.model_validate(announcement)
+        for announcement in announcements
+    ]
 
 
 @read_only_tool()
@@ -247,22 +265,23 @@ async def get_modules(
     course_id: PositiveInt,
     search_term: str | None = None,
     include_items: bool = True,
-    include_content_details: bool = True,
+    include_content_details: bool = False,
     page: PositiveInt = 1,
     per_page: PageSize = 20,
     api: CanvasAPI = CANVAS_API,
-) -> list[CanvasModule]:
-    """List modules in a course, with items and content details by default.
+) -> list[CanvasModuleSummary]:
+    """List modules with item links. Set include_content_details for dates and locks.
 
-    Set include_items or include_content_details to false to omit that data.
+    Set include_items to false for module headers only.
     """
-    return await api.get_modules(
+    modules = await api.get_modules(
         course_id,
         include=_module_include(include_items, include_content_details),
         search_term=search_term,
         page=page,
         per_page=per_page,
     )
+    return [CanvasModuleSummary.model_validate(module) for module in modules]
 
 
 @read_only_tool()
@@ -343,14 +362,14 @@ async def get_files(
     page: PositiveInt = 1,
     per_page: PageSize = 20,
     api: CanvasAPI = CANVAS_API,
-) -> list[CanvasFile]:
-    """List files in a course, newest first by default.
+) -> list[CanvasFileSummary]:
+    """List file metadata, newest first by default. Use get_file for download URLs.
 
     Courses that hide the files tab return a Canvas 403 unauthorized error.
     Fetch individual files with get_file instead, including files linked
     from modules in courses that hide the files tab.
     """
-    return await api.get_files(
+    files = await api.get_files(
         course_id,
         sort=order_by,
         order="desc" if descending else "asc",
@@ -358,6 +377,7 @@ async def get_files(
         page=page,
         per_page=per_page,
     )
+    return [CanvasFileSummary.model_validate(file) for file in files]
 
 
 @read_only_tool()
