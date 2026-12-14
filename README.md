@@ -1,4 +1,4 @@
-# canvas-student-mcp
+# Canvas Student MCP
 
 A read-only Model Context Protocol (MCP) server for Canvas LMS student accounts. It gives AI assistants access to your courses, assignments, grades, announcements, modules, pages, files, and navigation tabs, and converts Canvas HTML content into plain text before returning results.
 
