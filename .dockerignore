@@ -1,0 +1,12 @@
+# Only include files required by the Docker build.
+*
+!pyproject.toml
+!uv.lock
+!server.py
+!src
+!src/**
+
+# Exclude local artifacts that can appear under src.
+**/__pycache__
+**/*.py[cod]
+**/.DS_Store
