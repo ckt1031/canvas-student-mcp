@@ -1,10 +1,13 @@
 """FastMCP server for Canvas student tools."""
 
+import asyncio
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal
 
 from fastmcp.dependencies import Depends
+from httpx import HTTPError, HTTPStatusError
 from mcp.types import ToolAnnotations
-from pydantic import Field, PositiveInt
+from pydantic import AwareDatetime, Field, PositiveInt
 
 from .api import CanvasAPI
 from .auth import CanvasMCP
@@ -21,7 +24,12 @@ from .models import (
     CanvasUser,
 )
 from .models.file import CanvasFile, CanvasFolder
-from .models.grade import CanvasAssignmentRubricAssessment, CanvasGrade
+from .models.grade import (
+    CanvasAssignmentRubricAssessment,
+    CanvasGrade,
+    CanvasGradeChange,
+    CanvasRecentGrades,
+)
 from .models.summary import (
     CanvasAnnouncementSummary,
     CanvasAssignmentSummary,
@@ -147,6 +155,93 @@ async def get_assignment(
 ) -> CanvasAssignment:
     """Get an assignment by course and assignment ID."""
     return await api.get_assignment(course_id, assignment_id)
+
+
+async def _course_grades(api: CanvasAPI, course_id: int) -> list[CanvasGradeChange]:
+    first_error = None
+    try:
+        assignments = await api.get_assignments(
+            course_id, include=("submission",), page=None, per_page=100
+        )
+    except (HTTPError, ValueError, TypeError) as exc:
+        first_error = exc
+        assignments = []
+
+    rows = [(a, a.submission) for a in assignments if a.submission is not None]
+    # Some courses expose submissions only through the student endpoint.
+    if not any(
+        sub.graded_at and (sub.score is not None or sub.grade is not None)
+        for _, sub in rows
+    ):
+        submissions = await api.get_submissions(
+            course_id, include=("assignment",), page=None, per_page=100
+        )
+        if not submissions and first_error is not None:
+            raise first_error
+        rows = [(sub.assignment, sub) for sub in submissions]
+
+    return [
+        CanvasGradeChange(
+            course_id=course_id,
+            assignment_id=sub.assignment_id,
+            name=assignment.name if assignment else None,
+            points_possible=assignment.points_possible if assignment else None,
+            score=sub.score,
+            grade=sub.grade,
+            graded_at=datetime.fromisoformat(sub.graded_at),
+        )
+        for assignment, sub in rows
+        if sub.graded_at and (sub.score is not None or sub.grade is not None)
+    ]
+
+
+@read_only_tool()
+async def list_recent_grade_changes(
+    since: AwareDatetime | None = None,
+    course_ids: list[PositiveInt] | None = None,
+    api: CanvasAPI = CANVAS_API,
+) -> CanvasRecentGrades:
+    """List latest visible grades at or after since (default last 7 days), newest first.
+
+    Defaults to active available courses. Empty courses have no visible dated grades
+    across all dates. Failed courses are excluded from checked_course_ids.
+    """
+    if course_ids is None:
+        courses = await api.get_courses(
+            enrollment_state="active", state=("available",), page=None
+        )
+        course_ids = [course.id for course in courses]
+
+    result = CanvasRecentGrades(
+        since=since or datetime.now(UTC) - timedelta(days=7),
+        changes=[],
+        checked_course_ids=[],
+        failed_courses={},
+        empty_course_ids=[],
+    )
+    limit = asyncio.Semaphore(4)
+
+    async def check(course_id: int):
+        async with limit:
+            try:
+                return await _course_grades(api, course_id)
+            except HTTPStatusError as exc:
+                return f"HTTP {exc.response.status_code}"
+            except (HTTPError, ValueError, TypeError) as exc:
+                return type(exc).__name__
+
+    ids = list(dict.fromkeys(course_ids))
+    results = await asyncio.gather(*(check(course_id) for course_id in ids))
+    for course_id, grades in zip(ids, results, strict=True):
+        if isinstance(grades, str):
+            result.failed_courses[course_id] = grades
+            continue
+        result.checked_course_ids.append(course_id)
+        if not grades:
+            result.empty_course_ids.append(course_id)
+        result.changes.extend(g for g in grades if g.graded_at >= result.since)
+    result.changes.sort(key=lambda g: g.graded_at, reverse=True)
+    return result
 
 
 @read_only_tool()

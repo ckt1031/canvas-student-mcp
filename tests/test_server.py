@@ -4,7 +4,7 @@ import pytest
 async def test_tool_discovery(mcp_client, canvas_transport):
     tools = await mcp_client.list_tools()
 
-    assert len(tools) == 20
+    assert len(tools) == 21
     assert all(tool.annotations.read_only_hint for tool in tools)
     assert "api" not in tools[0].input_schema["properties"]
 

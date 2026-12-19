@@ -1,5 +1,7 @@
 """Student-facing assignment grades."""
 
+from pydantic import AwareDatetime
+
 from .assignment import CanvasSubmission
 from .base import CanvasModel
 from .rubric import CanvasRubricCriterionAssessment
@@ -63,3 +65,21 @@ class CanvasAssignmentRubricAssessment(CanvasModel):
             name=assignment.name if assignment else None,
             rubric_assessment=assessed,
         )
+
+
+class CanvasGradeChange(CanvasModel):
+    course_id: int
+    assignment_id: int
+    name: str | None
+    points_possible: float | None
+    score: float | None
+    grade: str | None
+    graded_at: AwareDatetime
+
+
+class CanvasRecentGrades(CanvasModel):
+    since: AwareDatetime
+    changes: list[CanvasGradeChange]
+    checked_course_ids: list[int]
+    failed_courses: dict[int, str]
+    empty_course_ids: list[int]
