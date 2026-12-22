@@ -28,20 +28,21 @@ WORKDIR /app
 
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONPATH=/app/src \
+    PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     FASTMCP_HOME=/home/canvas/.fastmcp
 
 # Create a non-root user and writable FastMCP OAuth directory
 RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin canvas \
     && mkdir -p "$FASTMCP_HOME/oauth-proxy" \
-    && chown -R canvas:canvas /app "$FASTMCP_HOME"
+    && chown -R canvas:canvas "$FASTMCP_HOME"
 
 # Copy only the pre-built dependency environment from the builder
-COPY --from=builder --chown=canvas:canvas /app/.venv /app/.venv
+COPY --from=builder /app/.venv /app/.venv
 
 # Copy the application source.
-COPY --chown=canvas:canvas server.py /app/server.py
-COPY --chown=canvas:canvas src /app/src
+COPY server.py /app/server.py
+COPY src /app/src
 
 VOLUME ["/home/canvas/.fastmcp/oauth-proxy"]
 
